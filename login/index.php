@@ -8,14 +8,37 @@
     <title>SMM Игры | Авторизация</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
-        body { background-color: #0f0f13; color: #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; text-align: center; background-image: radial-gradient(circle at 50% 0%, #1a1a2e 0%, #0f0f13 70%); }
-        .container { width: 100%; max-width: 400px; padding: 2.5rem; background: rgba(28, 28, 36, 0.8); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); backdrop-filter: blur(10px); position: relative; }
+        
+        /* Фон страницы делаем прозрачным, чтобы iframe не перекрывал лендинг */
+        body { 
+            background-color: transparent; 
+            background-image: none;
+            color: #ffffff; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            min-height: 100vh; 
+            text-align: center; 
+            margin: 0;
+        }
+        
+        /* ВОЗВРАЩЕН РОДНОЙ ЦВЕТ И ДИЗАЙН ФОРМЫ */
+        .container { 
+            width: 100%; 
+            max-width: 400px; 
+            padding: 2.5rem; 
+            background: #1c1b23; 
+            border-radius: 12px; 
+            border: 1px solid rgba(255, 255, 255, 0.05); 
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); 
+            backdrop-filter: blur(10px); 
+            position: relative; 
+        }
+        
         .back-arrow { position: absolute; top: 20px; left: 20px; color: #8b8b99; font-size: 1.5rem; text-decoration: none; transition: 0.3s; }
         .back-arrow:hover { color: #fff; transform: translateX(-2px); }
-        
-        /* ЛОГОТИП БЕЗ СВЕЧЕНИЯ */
         .main-logo { max-width: 320px; height: auto; margin: 0 auto 1.5rem; display: block; }
-        
         .auth-toggle { display: flex; width: 100%; background: #1e1e24; border-radius: 8px; margin-bottom: 20px; padding: 4px; border: 1px solid #333; }
         .toggle-btn { flex: 1; padding: 10px; text-align: center; color: #8b8b99; text-decoration: none; border-radius: 6px; font-weight: bold; transition: 0.3s; font-size: 0.95rem; }
         .toggle-btn.active { background: #3f88c5; color: #fff; }
@@ -35,19 +58,20 @@
         .links a { color: #3f88c5; text-decoration: none; transition: 0.3s; font-weight: 500; }
         .links a:hover { color: #5aa1d8; }
         .alert { color: #ff4757; background: rgba(255, 71, 87, 0.1); border: 1px solid rgba(255, 71, 87, 0.3); padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 0.9rem; }
+        .success-msg { color: #2ed573; background: rgba(46, 213, 115, 0.1); border: 1px solid rgba(46, 213, 115, 0.3); padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 0.9rem; }
         #VkIdSdkOAuth { display: flex; justify-content: center; width: 100%; min-height: 44px; margin-bottom: 10px; }
     </style>
 </head>
 <body>
     <div class="container">
         <?php $action = $_GET['action'] ?? 'login_form'; ?>
-        <?php if ($action === 'verify_code_form'): ?>
-            <a href="../auth_action.php?action=cancel_register&email=<?php echo urlencode($_GET['email']); ?>" class="back-arrow">&#8592;</a>
+        <?php if (in_array($action, ['verify_code_form', 'reset_request_form', 'reset_form'])): ?>
+            <a href="?action=login_form" class="back-arrow">&#8592;</a>
         <?php endif; ?>
         
         <img src="/assets/logo1.png" alt="GAME SMM" class="main-logo">
-
         <?php if (!empty($_GET['error'])): ?><div class="alert"><?php echo htmlspecialchars($_GET['error']); ?></div><?php endif; ?>
+        <?php if (!empty($_GET['msg'])): ?><div class="success-msg"><?php echo htmlspecialchars($_GET['msg']); ?></div><?php endif; ?>
 
         <?php if ($action === 'login_form' || $action === 'register_form'): ?>
             <div class="auth-toggle">
@@ -60,9 +84,13 @@
             <form action="../auth_action.php" method="POST">
                 <input type="hidden" name="action" value="login">
                 <div class="input-wrapper"><input type="text" name="login" placeholder="Email" required></div>
-                <div class="input-wrapper"><input type="password" id="log_pass" name="password" placeholder="Пароль" required><button type="button" class="eye-btn" onclick="togglePass('log_pass')">👁</button></div>
+                <div class="input-wrapper">
+                    <input type="password" id="log_pass" name="password" placeholder="Пароль" required>
+                    <button type="button" class="eye-btn" onclick="togglePass('log_pass')">👁</button>
+                </div>
                 <button type="submit" class="btn-submit">Войти</button>
             </form>
+            
             <div class="divider">или</div>
             <div id="VkIdSdkOAuth"></div>
             <script src="https://unpkg.com/@vkid/sdk@latest/dist-sdk/umd/index.js"></script>
@@ -96,18 +124,63 @@
                     });
                 }
             </script>
+
             <div class="links"><a href="?action=reset_request_form">Забыли пароль?</a></div>
+
         <?php elseif ($action === 'register_form'): ?>
             <form action="../auth_action.php" method="POST" id="regForm">
                 <input type="hidden" name="action" value="register">
                 <div class="input-wrapper"><input type="email" name="email" id="email" placeholder="Email" required></div>
-                <div class="input-wrapper"><input type="password" id="reg_pass" name="password" placeholder="Пароль" required oninput="checkStrength(this.value)"><button type="button" class="eye-btn" onclick="togglePass('reg_pass')">👁</button></div>
-                <div class="input-wrapper"><input type="password" id="reg_pass2" name="password_confirm" placeholder="Повторите пароль" required oninput="checkStrength(document.getElementById('reg_pass').value)"><button type="button" class="eye-btn" onclick="togglePass('reg_pass2')">👁</button></div>
+                <div class="input-wrapper">
+                    <input type="password" id="reg_pass" name="password" placeholder="Пароль" required oninput="checkStrength(this.value)">
+                    <button type="button" class="eye-btn" onclick="togglePass('reg_pass')">👁</button>
+                </div>
+                <div class="input-wrapper">
+                    <input type="password" id="reg_pass2" name="password_confirm" placeholder="Повторите пароль" required oninput="checkStrength(document.getElementById('reg_pass').value)">
+                    <button type="button" class="eye-btn" onclick="togglePass('reg_pass2')">👁</button>
+                </div>
                 <div class="strength-container"><div class="strength-bar" id="bar1"></div><div class="strength-bar" id="bar2"></div><div class="strength-bar" id="bar3"></div></div>
                 <button type="submit" class="btn-submit" id="regBtn" style="margin-top: 5px;">Зарегистрироваться</button>
             </form>
+
+        <?php elseif ($action === 'reset_request_form'): ?>
+            <h2 style="margin-bottom: 10px;">Сброс пароля</h2>
+            <p style="color: #8b8b99; font-size: 0.9rem; margin-bottom: 20px;">Введите Email, на который зарегистрирован аккаунт.</p>
+            <form action="../auth_action.php" method="POST">
+                <input type="hidden" name="action" value="reset_request">
+                <div class="input-wrapper"><input type="email" name="email" placeholder="Email" required></div>
+                <button type="submit" class="btn-submit">Отправить ссылку</button>
+            </form>
+
+        <?php elseif ($action === 'reset_form'): ?>
+            <h2 style="margin-bottom: 10px;">Новый пароль</h2>
+            <form action="../auth_action.php" method="POST">
+                <input type="hidden" name="action" value="reset_password">
+                <input type="hidden" name="token" value="<?php echo htmlspecialchars($_GET['token'] ?? ''); ?>">
+                <div class="input-wrapper">
+                    <input type="password" id="new_pass" name="password" placeholder="Новый пароль" required>
+                    <button type="button" class="eye-btn" onclick="togglePass('new_pass')">👁</button>
+                </div>
+                <div class="input-wrapper">
+                    <input type="password" id="new_pass2" name="password_confirm" placeholder="Повторите пароль" required>
+                    <button type="button" class="eye-btn" onclick="togglePass('new_pass2')">👁</button>
+                </div>
+                <button type="submit" class="btn-submit">Сохранить</button>
+            </form>
+
+        <?php elseif ($action === 'verify_code_form'): ?>
+            <?php $email = htmlspecialchars($_GET['email'] ?? ''); ?>
+            <h2 style="margin-bottom: 10px;">Подтверждение</h2>
+            <p style="color: #8b8b99; font-size: 0.9rem; margin-bottom: 20px;">Код отправлен на <strong><?php echo $email; ?></strong></p>
+            <form action="../auth_action.php" method="POST">
+                <input type="hidden" name="action" value="verify_code">
+                <input type="hidden" name="email" value="<?php echo $email; ?>">
+                <div class="input-wrapper"><input type="text" name="code" placeholder="Код" required maxlength="6" style="text-align: center; font-size: 1.5rem; letter-spacing: 5px;"></div>
+                <button type="submit" class="btn-submit">Подтвердить</button>
+            </form>
         <?php endif; ?>
     </div>
+    
     <script>
         function togglePass(id) { let el = document.getElementById(id); el.type = el.type === "password" ? "text" : "password"; }
         function checkStrength(pwd) {
